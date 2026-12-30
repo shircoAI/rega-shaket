@@ -1,0 +1,13 @@
+# secrets
+.env
+.env.*
+*.pem
+*.key
+
+# temporary listening pages
+listen*.html
+
+# system files
+Thumbs.db
+desktop.ini
+.DS_Store

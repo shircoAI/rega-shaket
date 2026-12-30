@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>רגע שקט</title>
+<meta name="theme-color" content="#0e1420">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-title" content="רגע שקט">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{--bg:#0e1420;--panel:#18202f;--line:#2c3850;--text:#eef1f7;--soft:#a9b4c8;--accent:#8fd0c0}
+[data-cat=mind]{--accent:#8fd0c0}[data-cat=calm]{--accent:#b9a8f0}[data-cat=focus]{--accent:#f0c37a}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:18px/1.5 "Segoe UI",Arial,sans-serif}
+main{max-width:860px;margin:auto;padding:24px 18px 150px}
+h1{font-size:2rem;font-weight:600;margin:.2em 0;text-align:center}
+h2{font-size:1.15rem;font-weight:600;margin:28px 0 12px}
+p{color:var(--soft);margin:.3em 0}
+.center{text-align:center}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+.cats{display:flex;flex-wrap:wrap;justify-content:center;gap:28px;margin-top:44px}
+.cat{width:220px;height:220px;border-radius:50%;background:var(--panel);border:2px solid var(--accent);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px}
+.cat:hover{background:#212c40}
+.cat .ic{font-size:2.8rem;line-height:1.2;height:96px;display:grid;place-items:center}.cat .ic img{width:96px;height:96px;display:block}.cat b,.cat small{line-height:1.3}.cat b{font-size:1.4rem}.cat small{color:var(--soft)}
+.tracks{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:22px 14px}
+.track{display:flex;flex-direction:column;align-items:center;gap:8px;position:relative;padding:0}
+.disc{width:104px;height:104px;border-radius:50%;background:var(--panel);border:2px solid var(--line);display:grid;place-items:center;font-size:2.2rem;position:relative}
+.disc.num{font-size:1.6rem;font-weight:600}.disc img{position:absolute;inset:0;width:100%;height:100%;border-radius:50%}.disc b{position:relative;font-weight:600;font-size:1.5rem;line-height:1;direction:ltr;white-space:nowrap;text-shadow:0 1px 4px #000a}.disc b small{color:inherit;font-size:.72rem;font-weight:600;margin-left:3px}
+.track:hover .disc{border-color:var(--accent)}
+.track[aria-pressed=true] .disc::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 3px var(--accent)}.badge{z-index:1}.track[aria-pressed=true] .disc{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 24%,var(--panel))}
+.badge{position:absolute;top:-4px;right:-4px;width:32px;height:32px;border-radius:50%;background:var(--accent);color:#10151f;font:700 1rem/32px "Segoe UI",Arial}
+.track span.n{font-size:1rem;line-height:1.3}.track small{color:var(--soft);font-size:.85rem}
+.times{display:flex;flex-wrap:wrap;gap:12px}
+.time{width:68px;height:68px;border-radius:50%;background:var(--panel);border:2px solid var(--line);font-size:1.25rem}
+.time[aria-pressed=true]{background:var(--accent);color:#10151f;border-color:var(--accent);font-weight:700}
+.pill{border-radius:99px;padding:12px 26px;background:var(--panel);border:2px solid var(--line);min-height:50px}
+.pill:hover{border-color:var(--accent)}
+.main{background:var(--accent);color:#10151f;border-color:var(--accent);font-weight:700}
+.main:disabled{opacity:.4;cursor:default}
+.bar{position:fixed;inset:auto 0 0;background:#121a28;border-top:1px solid var(--line);padding:14px 18px}
+.bar div{max-width:824px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:16px}
+label.chk{display:inline-flex;gap:10px;align-items:center;margin-top:16px;cursor:pointer}
+input{accent-color:var(--accent)}input[type=checkbox]{width:22px;height:22px}
+.ring{width:250px;height:250px;margin:20px auto;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:7;stroke:var(--line)}
+.ring circle+circle{stroke:var(--accent);stroke-linecap:round}
+.ring output{position:absolute;inset:0;display:grid;place-items:center;font-size:3rem;font-weight:300;font-variant-numeric:tabular-nums;direction:ltr}
+#stage{max-width:480px;margin:0 auto;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#000}
+#stage iframe{width:100%;height:100%;border:0;display:block}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:18px 0}
+.vol{display:flex;align-items:center;justify-content:center;gap:12px;color:var(--soft)}
+.vol input{width:220px}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:28px;padding:30px;text-align:center;max-width:430px;width:calc(100% - 32px)}
+dialog::backdrop{background:rgba(5,8,14,.8)}
+/* night mode: near-black screen; the player shrinks but is never covered */
+body.night{background:#000;color:#6f7787}
+.night #play h1{font-size:1.1rem;font-weight:400}
+.night #sub,.night #next,.night #stop,.night .vol{display:none}
+.night .ring{width:170px;height:170px;margin:6vh auto}.night .ring output{font-size:2rem}
+.night .ring circle{stroke:#10141c;stroke-width:3}.night .ring circle+circle{stroke:#39424f}
+.night #stage{width:300px;height:200px;aspect-ratio:auto}
+.night #play .pill{background:#000;color:#6f7787;border-color:#1d232e;font-weight:400}
+.night #msg{color:#8a7466}
+#nightNote{text-align:center;font-size:.95rem;max-width:440px;margin:0 auto 18px}.night #nightNote{color:#6f7787}
+.link{color:var(--soft);text-decoration:underline;padding:12px}a{color:#9fc4ee}
+#ytNote{text-align:center;font-size:.9rem;margin:10px auto 0}#stage[hidden]+#ytNote{display:none}.night #ytNote{color:#6f7787}.track .kind{color:var(--accent)}
+#msg{color:#ffc9a8;text-align:center;min-height:1.5em}
+</style>
+</head>
+<body>
+<main>
+  <section id="home">
+    <h1>רגע שקט</h1>
+    <p class="center">מה מתאים לך עכשיו?</p>
+    <div class="cats" id="cats"></div>
+    <p class="center" style="margin-top:48px"><button class="link" id="toCredits">תודות וקרדיטים</button></p>
+  </section>
+
+  <section id="credits" hidden>
+    <button class="pill" id="creditsBack">חזרה</button>
+    <h1>תודות וקרדיטים</h1>
+    <p>הקבצים מנוגנים כפי שהם, מלבד הדיג׳רידו ופעמוני הרוח שנערכו, הגשם, הנחל והסירה שמנוגנים לאט יותר, וכמה צלילי טבע שרוככו או סוננו בזמן הנגינה. לשימוש פרטי ולא מסחרי. היוצרים אינם קשורים לאפליקציה.</p>
+    <h2>מוזיקת תדרים</h2>
+    <p>Siarhei Korbut: כל התדרים מלבד 432. <a href="https://archive.org/details/jamendo-550044">מקור</a>, רישיון <a href="https://creativecommons.org/licenses/by-nc-nd/3.0/">CC BY-NC-ND 3.0</a></p>
+    <p>Breathe Wave, Healing Meditation Music 432 Hz. <a href="https://archive.org/details/jamendo-637796">מקור</a>, רישיון <a href="https://creativecommons.org/licenses/by-nc-nd/3.0/">CC BY-NC-ND 3.0</a></p>
+    <h2>מדיטציות באנגלית</h2>
+    <p>UCLA Mindful, UCLA Health. <a href="https://www.uclahealth.org/uclamindful/guided-meditations">מקור</a>, רישיון <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/">CC BY-NC-ND 4.0</a></p>
+    <h2>צלילי טבע</h2>
+    <p>דיג׳רידו: Didge drone LR 2 מאת cridOP, <a href="https://freesound.org/people/cridOP/sounds/671063/">מקור</a>, רישיון <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. נערך: הוארך ללולאה, העוצמה אוחדה ורעשים קצרים רוככו.</p>
+    <p>יער: NickTayloe, <a href="https://freesound.org/people/NickTayloe/sounds/830253/">מקור</a>, רישיון CC0. רוח מנשבת: ajaxschuren, <a href="https://freesound.org/people/ajaxschuren/sounds/384708/">מקור</a>, רישיון CC0.</p>
+    <p>פעמוני רוח: NickTayloe, <a href="https://freesound.org/people/NickTayloe/sounds/881156/">מקור</a>, רישיון <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. נערך: הואט והונמך, הנקישות רוככו, נוסף הד והותאם ללולאה.</p>
+    <p>צלצול הסיום, קערה טיבטית: Sanc000, <a href="https://freesound.org/people/Sanc000/sounds/749364/">מקור</a>, רישיון CC0.</p>
+    <p>גשם על עלים: thinkingfish, <a href="https://freesound.org/people/thinkingfish/sounds/693699/">מקור</a>. גשם בזריחה: hargissssound, <a href="https://freesound.org/people/hargissssound/sounds/390399/">מקור</a>. אחרי הסערה: FenrirFangs, <a href="https://freesound.org/people/FenrirFangs/sounds/231685/">מקור</a>. כולם ברישיון CC0.</p>
+    <p>שאר הצלילים: נחלת הכלל או CC0, מתוך archive.org ו-Wikimedia Commons.</p>
+    <h2>סרטונים</h2>
+    <p>מנוגנים בנגן של YouTube, מהערוצים של היוצרים.</p>
+  </section>
+
+  <section id="pick" hidden>
+    <button class="pill" id="back">חזרה</button>
+    <h1 id="title"></h1>
+    <p class="center">אפשר לבחור קטע אחד או כמה. הם ינוגנו לפי סדר הבחירה.</p>
+    <div class="tracks" id="tracks"></div>
+    <h2>לכמה דקות?</h2>
+    <div class="times" id="times"></div>
+    <label class="chk" id="repeatBox"><input type="checkbox" id="repeat" checked> להתחיל מחדש אם הקטעים נגמרו לפני הזמן</label>
+    <label class="chk" id="ytBox"><input type="checkbox" id="useYt"> לנגן את סרטוני היוטיוב במקום (נעצרים כשהמסך ננעל)</label>
+    <div class="bar"><div><span id="summary" aria-live="polite"></span><button class="pill main" id="start">התחלה</button></div></div>
+  </section>
+
+  <section id="play" hidden>
+    <h1 id="now"></h1>
+    <p class="center" id="sub"></p>
+    <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><circle id="arc" cx="50" cy="50" r="46" pathLength="100" stroke-dasharray="100"/></svg><output id="clock"></output></div>
+    <div id="stage" hidden><div id="yt"></div></div>
+    <p id="ytNote">אם הטלפון ננעל, הסרטון עלול להיעצר. אפשר לבחור קטע קולי.</p>
+    <p id="msg" role="status"></p>
+    <div class="row"><button class="pill main" id="pause">השהיה</button><button class="pill" id="next">לקטע הבא</button><button class="pill" id="night" aria-pressed="false">מצב לילה</button><button class="pill" id="stop">סיום</button></div>
+    <p id="nightNote" role="status"></p>
+    <label class="vol">עוצמה <input type="range" id="vol" min="0" max="100" value="60"></label>
+  </section>
+
+  <section id="bye" hidden>
+    <h1 style="margin-top:28vh">הנגינה כבויה</h1>
+    <p class="center">אפשר לסגור את החלון.</p>
+    <div class="row"><button class="pill" id="again">חזרה להתחלה</button></div>
+  </section>
+</main>
+
+<dialog id="done">
+  <h1>הזמן הסתיים</h1>
+  <p>להמשיך עוד קצת?</p>
+  <div class="row" id="extend"></div>
+  <button class="pill main" id="off">כיבוי</button>
+</dialog>
+
+<script>
+// ---------- תוכן: כאן מוסיפים או מחליפים קטעים ----------
+// yt = מזהה סרטון ביוטיוב, src = קובץ מקומי (כשיש שניהם מנוגן הקובץ, אלא אם סומן יוטיוב), len = אורך בשניות, g = הגברה, end = לעצור אחרי X שניות, rate = מהירות (פחות מ-1: איטי ונמוך יותר), soft = לרכך חלקים חזקים, hp = לסנן הלמות רוח מתחת לתדר הזה, exact = קובץ ערוך שהסוף שלו ממשיך בדיוק להתחלה
+const CATS = {
+  mind: {name:'מיינדפולנס', icon:'🧘', hint:'מדיטציה מודרכת', tracks:[
+    {n:'סריקת גוף בשכיבה, ליה שניידר', p:'body-scan-lying', s:'עברית', i:'🛏️', yt:'t8pqULX1Wbc', len:767},
+    {n:'לפני השינה, ליה שניידר', p:'before-sleep', s:'עברית', i:'🌙', yt:'wNNL91mMoF8', len:671},
+    {n:'הרגעה ולילה טוב, ליה שניידר', p:'good-night', s:'עברית', i:'✨', yt:'GYFMhQUgyEI', len:582},
+    {n:'רגיעה מיידית, שחר כהן', p:'instant-calm', s:'עברית', i:'🍃', yt:'TENB02x_cig', len:394},
+    {n:'קשב לנשימות, מיכל', p:'breath-focus', s:'עברית', i:'🌬️', yt:'jpPR-hogX4U', len:1203},
+    {n:'הרגעה לילדים, ארז רויטבורד', p:'kids-calm', s:'עברית', i:'🐢', yt:'LfC44AM7fd0', len:496},
+    {n:'להיות נוכחים, Calm', p:'be-present', s:'אנגלית', i:'🌅', yt:'ZToicYcHIOU', len:630},
+    {n:'להפגת חרדה, Goodful', p:'ease-anxiety', s:'אנגלית', i:'🪷', yt:'O-6f5wQXSu8', len:620},
+    {n:'מיינדפולנס מודרך, The Honest Guys', p:'guided-mindfulness', s:'אנגלית', i:'🌱', yt:'6p_yaNFSYao', len:588},
+    {n:'נוכחות ברגע, The Mindful Movement', p:'present-moment', s:'אנגלית', i:'⛰️', yt:'-2zdUXve6fQ', len:1233},
+    {n:'סריקת גוף לשינה, UCLA', p:'body-scan-sleep', s:'אנגלית', i:'💤', src:'ucla-body-scan-sleep.mp3', g:1.3, len:830},
+    {n:'נשימה קצרה, UCLA', p:'short-breathing', s:'אנגלית', i:'🫧', src:'ucla-breathing.mp3', g:1.6, len:331},
+    {n:'נשימה, צליל וגוף, UCLA', p:'breath-sound-body', s:'אנגלית', i:'🔔', src:'ucla-breath-sound-body.mp3', g:1.6, len:720},
+    {n:'מדיטציה מלאה, UCLA', p:'full-meditation', s:'אנגלית', i:'🕯️', src:'ucla-complete.mp3', g:1.8, len:1141}]},
+  calm: {name:'רוגע', icon:'🌌', hint:'מוזיקת תדרים', tracks:[
+    {hz:174, n:'קרקוע וביטחון', src:'hz174.mp3', g:1.2, yt:'ADtr0ZmaQnc'},
+    {hz:285, n:'התחדשות', src:'hz285.mp3', g:.8, yt:'KWNU5fqKYOU'},
+    {hz:396, n:'שחרור פחד ואשמה', src:'hz396.mp3', g:.55, yt:'h0uA045KMrY'},
+    {hz:417, n:'שינוי', src:'hz417.mp3', g:1.4, yt:'FEuK2fgDoAY'},
+    {hz:432, n:'רוגע, חום והרמוניה עם הטבע', src:'hz432.mp3', g:.55, yt:'__vT9uyoy4k'},
+    {hz:528, n:'אהבה ושינוי עמוק', src:'hz528.mp3', g:.9, yt:'vSoKP2J7_y8'},
+    {hz:639, n:'חיבור ומערכות יחסים', src:'hz639.mp3', g:1.5, yt:'PGR8P1RfU4w'},
+    {hz:741, n:'בהירות וביטוי', src:'hz741.mp3', g:.8, yt:'_fazZYkoCAE'},
+    {hz:852, n:'אינטואיציה', src:'hz852.mp3', yt:'cQouE9eIbIk'},
+    {hz:963, n:'אחדות וחיבור רוחני', src:'hz963.mp3', g:.75, yt:'e229-UhOM18'}]},
+  focus: {name:'ריכוז', icon:'🎧', hint:'צלילי טבע ללימודים ולעבודה', tracks:[
+    {n:'ציוץ ציפורים', p:'birds', i:'🐦', src:'birds.mp3', g:.9},
+    {n:'פכפוך נחל', p:'stream', i:'💧', src:'stream.mp3', g:2.1, rate:.8},
+    {n:'יער', p:'forest', i:'🌳', src:'forest-autumn.mp3', g:2.8, end:616.5},
+    {n:'רוח מנשבת', p:'wind', i:'🌲', src:'wind-pines.mp3', g:11, end:546, soft:1, hp:150},
+    {n:'גשם חלש', p:'light-rain', i:'🌧️', src:'rain.mp3', g:1.4, rate:.8},
+    {n:'גלים בים', p:'sea-waves', i:'🌊', src:'waves.mp3'},
+    {n:'דיג׳רידו', p:'didgeridoo', i:'🪈', src:'didge-loop.wav', g:.5, exact:1},
+    {n:'פעמוני רוח', p:'wind-chimes', i:'🎐', src:'chimes-dream.wav', g:.2},
+    {n:'מדורה', p:'campfire', i:'🔥', src:'campfire.mp3', g:3},
+    {n:'סירה על המים', p:'boat', i:'⛵', src:'boat.mp3', g:.9, rate:.8},
+    {n:'גשם על עלים', p:'rain-on-leaves', i:'🌦️', src:'rain-leaves.mp3', g:5.6, end:413.5},
+    {n:'גשם בזריחה', p:'rain-sunrise', i:'🌄', src:'rain-sunrise.mp3', g:4, end:356},
+    {n:'אחרי הסערה', p:'after-storm', i:'🌈', src:'after-storm.mp3', g:2.8, end:200, hp:150},
+    {n:'ציפורים וגלים', p:'birds-waves', i:'🏖️', src:'birds-waves.mp3', soft:1}]}
+};
+const TIMES = [10,15,20,25,30,40,50,60], EXTEND = [5,10,15,30];
+// ---------------------------------------------------------
+
+const $ = id => document.getElementById(id);
+// תמונת כפתור. אם הקובץ לא נטען מופיע הסמל הישן
+const pic = (name, alt) => `<img src="img/${name}.png" alt="" decoding="sync" draggable="false" onerror="this.replaceWith('${alt}')">`;
+// כל מסלול זוכר את הזמן שנבחר בו, גם אחרי סגירה. נשמר רק במכשיר הזה
+const minsBy = {mind:20, calm:20, focus:20};
+try { const saved = JSON.parse(localStorage.getItem('minutes')) || {}; for (const k in minsBy) if (TIMES.includes(saved[k])) minsBy[k] = saved[k]; } catch {}
+const saveMins = () => { try { localStorage.setItem('minutes', JSON.stringify(minsBy)); } catch {} };
+let cat, chain = [], minutes = 20, S = null, vol = .6;
+const show = id => { for (const s of ['home','pick','play','bye','credits']) $(s).hidden = s !== id; scrollTo(0,0); };
+const btn = (cls, html, fn) => { const b = document.createElement('button'); b.className = cls; b.innerHTML = html; b.onclick = fn; return b; };
+const mmss = s => { s = Math.max(0, Math.ceil(s)); return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); };
+
+/* מסכי בחירה */
+for (const [k,c] of Object.entries(CATS)) {
+  const b = btn('cat', `<span class="ic">${pic('home-'+k, c.icon)}</span><b>${c.name}</b><small>${c.hint}</small>`, () => openCat(k));
+  b.dataset.cat = k; $('cats').append(b);
+}
+function openCat(k) {
+  cat = k; chain = []; minutes = minsBy[k]; document.body.dataset.cat = k;
+  $('title').textContent = CATS[k].name; $('repeatBox').hidden = k !== 'mind'; $('ytBox').hidden = k !== 'calm';
+  loadBowl(); if (k !== 'focus') loadYT().catch(() => {});
+  drawPick(); show('pick');
+}
+function drawPick() {
+  $('tracks').replaceChildren(...CATS[cat].tracks.map(t => {
+    const at = chain.indexOf(t);
+    const b = btn('track', `<span class="disc ${t.hz?'num':''}">${pic(cat+'-'+(t.hz||t.p), t.hz ? '' : t.i)}${t.hz ? `<b>${t.hz}<small>Hz</small></b>` : ''}${at>=0?`<span class="badge">${at+1}</span>`:''}</span><span class="n">${t.n}</span>` +
+      (t.s ? `<small>${t.s}, ${Math.round(t.len/60)} דק׳</small><small class="kind">${t.yt ? 'קטע וידאו' : 'קטע קולי'}</small>` : ''),
+      () => { at >= 0 ? chain.splice(at,1) : chain.push(t); drawPick(); });
+    b.setAttribute('aria-pressed', at >= 0); return b;
+  }));
+  $('times').replaceChildren(...TIMES.map(m => {
+    const b = btn('time', m, () => { minutes = minsBy[cat] = m; saveMins(); drawPick(); });
+    b.setAttribute('aria-pressed', m === minutes); b.setAttribute('aria-label', m + ' דקות'); return b;
+  }));
+  $('start').disabled = !chain.length;
+  let txt = 'יש לבחור קטע';
+  if (chain.length) {
+    txt = (chain.length === 1 ? 'קטע אחד' : chain.length + ' קטעים') + `, ${minutes} דקות`;
+    const total = chain.reduce((a,t) => a + (t.len||0), 0);
+    if (total > minutes*60 + 30) txt += `. אורך הקטעים ${Math.round(total/60)} דק׳, הטיימר יעצור לפני הסוף`;
+    else if (cat !== 'mind' && chain.length > 1) txt += '. הזמן יתחלק שווה בין הקטעים';
+  }
+  $('summary').textContent = txt;
+}
+$('back').onclick = $('creditsBack').onclick = () => show('home');
+$('toCredits').onclick = () => show('credits');
+
+/* באייפון הדפדפן משתיק WebAudio כשהמסך ננעל, ולכן שם משתמשים בנגן פשוט אחד (native) */
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) || location.search.includes('ios');
+const RATE = 22050;
+function wav(f) {
+  const v = new DataView(new ArrayBuffer(44 + f.length*2)), w = (o,s) => [...s].forEach((c,i) => v.setUint8(o+i, c.charCodeAt()));
+  w(0,'RIFF'); v.setUint32(4,36+f.length*2,true); w(8,'WAVEfmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+  v.setUint32(24,RATE,true); v.setUint32(28,RATE*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,'data'); v.setUint32(40,f.length*2,true);
+  f.forEach((x,i) => v.setInt16(44+i*2, Math.max(-1,Math.min(1,x))*32767, true));
+  return URL.createObjectURL(new Blob([v], {type:'audio/wav'}));
+}
+// צלצול של 4 שניות: צליל פעמון רך. שקט: רחש שלא נשמע, כדי שהטלפון לא ירדים את הדף
+const BELL = wav(Float32Array.from({length:RATE*4}, (_,i) => { const t = i/RATE;
+  return [[523,.32,4],[1046,.16,3],[1412,.09,2.2],[2093,.05,1.5]].reduce((s,[f,g,d]) => s + (t < d ? Math.sin(2*Math.PI*f*t)*g*Math.min(1,t/.015)*Math.pow(.0001/g,t/d) : 0), 0); }));
+/* קערה טיבטית לסיום הזמן: חמש הקשות שמתחזקות בהדרגה וההדהוד שלהן נמשך זו לתוך זו.
+   מוכנה בזיכרון מראש, כדי שתצלצל גם במסך נעול ובלי רשת. אם לא נטענה, מצלצל הפעמון הרגיל */
+let bowl = null, bowlJob = null;
+const loadBowl = () => bowlJob ||= (async () => {
+  try {
+    const raw = await (await fetch('audio/bell-bowl.mp3')).arrayBuffer(), d = (await new OfflineAudioContext(1, 1, RATE).decodeAudioData(raw)).getChannelData(0);
+    const from = Math.round(.14*RATE), len = Math.min(d.length - from, 30*RATE), gap = 12*RATE, out = new Float32Array(gap*4 + len);
+    [.5,.65,.8,.9,.9].forEach((g,k) => { for (let i = 0; i < len; i++) out[k*gap+i] += d[from+i] * g * Math.min(1, i/(RATE*.008), (len-i)/(RATE*8)); });
+    bowl = wav(out);
+  } catch { bowlJob = null; }
+})();
+const HUSH = wav(Float32Array.from({length:RATE*8}, () => (Math.random()-.5)*.0002));
+
+/* נגן מקומי: שני נגנים שמתחלפים בעמעום, כדי שהלולאה לא תיקטע */
+const local = (() => {
+  const a = [new Audio(), new Audio()], ringer = IOS ? a[0] : new Audio(); const FADE = 3;
+  let cur = 0, on = false, master = 1, gain, end, once, native, src, saved = null, strikes = 0, buf = null, node = null, job = null, tries = 0;
+  let rate = 1; const speed = (x, r) => { x.preservesPitch = x.webkitPreservesPitch = r === 1; x.defaultPlaybackRate = x.playbackRate = r; };
+  const len = x => Math.min(end || Infinity, x.duration);
+  /* ריכוך: המדחס מקבל תמיד אותה עוצמה, ובורר העוצמה פועל אחריו */
+  let comp, hpf, post, base = 1, soften = false; const level = () => { if (!gain) return; gain.gain.value = soften ? base / Math.max(vol, .01) : base; post.gain.value = .62 * vol; };
+  const wire = () => { if (gain || IOS) return; gain = ac.createGain(); comp = ac.createDynamicsCompressor(); post = ac.createGain(); comp.threshold.value = -34; comp.ratio.value = 4; comp.attack.value = .05; comp.release.value = .8; comp.knee.value = 10; hpf = ac.createBiquadFilter(); hpf.type = 'highpass'; comp.connect(post).connect(ac.destination); a.forEach(x => ac.createMediaElementSource(x).connect(gain)); };
+  /* לולאה מדויקת: הקובץ נטען לזיכרון ומנוגן בלי רווח בחיבור. נגן שקט רץ ברקע ומחזיק את הטיימר ואת מסך הנעילה.
+     באייפון אין WebAudio בנעילה, ולכן שם הקצוות מתעמעמים לנשימה קצרה והנגן הרגיל חוזר להתחלה */
+  let pos = 0, t0 = 0, soft;
+  const stopNode = () => { if (!node) return; const n = node; pos = (pos + ac.currentTime - t0) % buf.duration; node = null; n.g.gain.cancelScheduledValues(0); n.g.gain.setTargetAtTime(0, ac.currentTime, .03); n.stop(ac.currentTime + .2); };
+  const startNode = () => { if (!buf || node || !on) return; node = ac.createBufferSource(); node.buffer = buf; node.loop = true; node.g = soft = ac.createGain(); soft.gain.value = 0; soft.gain.setTargetAtTime(vol * master, ac.currentTime, .6); node.connect(soft).connect(gain); node.start(0, pos); t0 = ac.currentTime; };
+  const breathe = (b, g) => { const v = new Int16Array(b, 44), n = RATE * 1.2; for (let i = 0; i < v.length; i++) v[i] *= g; for (let i = 0; i < n; i++) { const k = Math.sin(i / n * Math.PI / 2) ** 2; v[i] *= k; v[v.length-1-i] *= k; } return URL.createObjectURL(new Blob([b], {type:'audio/wav'})); };
+  async function loadExact(url, g) {
+    const my = job = {}; say('טוען…');
+    try {
+      const get = () => fetch(url).then(r => r.ok ? r : Promise.reject()), res = await get().catch(() => new Promise(r => setTimeout(r, 800)).then(get));
+      const raw = await res.arrayBuffer(); if (job !== my) return;
+      if (IOS) { src = breathe(raw, g); if (on) { a[0].src = src; await a[0].play(); } else saved = 0; job = null; if (on) begun(); return; }
+      const b = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(raw); if (job !== my) return;
+      buf = b; pos = 0; job = null; startNode(); if (on) begun();
+    } catch { if (job === my) { job = null; if (on) failed(); } }
+  }
+  const apply = () => a.forEach(x => {
+    if (buf || job) { x.volume = 1; if (soft && node) soft.gain.setTargetAtTime(vol * master, ac.currentTime, .08); return; }
+    if (once || native) { x.volume = vol * master; return; }
+    if (!x.duration) { x.volume = 0; return; }
+    const left = len(x) - x.currentTime;
+    x.volume = Math.max(0, Math.min(1, vol * master * Math.min(1, (x.currentTime + .15)/FADE, left/FADE)));
+  });
+  const step = () => {
+    if (!on) return;
+    const x = a[cur];
+    if (native) { if (end && x.currentTime >= end) x.currentTime = 0; }
+    else if (!once) {
+      if (x.duration && len(x) - x.currentTime < 20 && !a[cur^1].hasAttribute('src')) { a[cur^1].src = src; speed(a[cur^1], rate); }  // הנגן השני נטען רק לקראת הלולאה
+      if (x.duration && len(x) - x.currentTime < FADE) { cur ^= 1; tries = 0; if (a[cur].error || !a[cur].hasAttribute('src')) { a[cur].src = src; speed(a[cur], rate); } a[cur].currentTime = 0; a[cur].play().catch(()=>{}); }
+      if (!a[cur^1].paused && a[cur^1].currentTime >= len(a[cur^1])) a[cur^1].pause();
+    }
+    apply();
+  };
+  setInterval(step, 100);
+  a.forEach((x,i) => {
+    x.preload = 'auto';
+    x.onplaying = () => { if (on && i === cur && !job) begun(); };
+    x.onended = () => { if (!on || i !== cur) return; if (once) trackEnded(); else { x.currentTime = 0; x.play(); } };
+    x.onerror = () => { if (!on || i !== cur) return; if (tries++ >= 2) return failed(); const s = src; setTimeout(() => { if (on && i === cur && s === src && x.error) { x.src = src; x.play().catch(()=>{}); } }, 400 * tries); };  // תקלת רשת רגעית: מנסים שוב לפני שמדלגים
+    x.onpause = () => { if (on && i === cur && x.paused && !x.ended) setPaused(true); };  // שיחה נכנסת או כפתור במסך הנעילה
+    x.ontimeupdate = () => { if (on && i === cur) { step(); tick(); } };                  // ממשיך לעבוד גם כשהמסך כבוי
+  });
+  ringer.addEventListener('ended', () => { if (strikes && strikes < 15) { strikes++; ringer.currentTime = 0; ringer.play(); } });
+  return {
+    load(t) {
+      wire(); if (gain) { gain.disconnect(); hpf.frequency.value = t.hp || 10; hpf.disconnect(); const out = t.soft ? comp : ac.destination; if (t.hp) gain.connect(hpf).connect(out); else gain.connect(out); base = t.g || 1; soften = !!t.soft; level(); }
+      end = t.end; once = t.once; native = IOS || t.hush; src = t.hush ? HUSH : 'audio/' + t.src; saved = null; on = true; master = 1; cur = 0;
+      stopNode(); buf = job = null; tries = 0; rate = t.rate || 1;
+      if (t.exact) { native = true; loadExact(src, t.g || 1); src = HUSH; }
+      a.forEach((x,i) => { x.pause(); x.volume = 0; x.loop = !!native && !once; if (i) { x.removeAttribute('src'); x.load(); } else x.src = src; speed(x, rate); });
+      apply(); a[0].play().catch(e => { if (e.name === 'NotAllowedError') say('יש ללחוץ על השהיה ואז על המשך'); });
+    },
+    pause() { on = false; stopNode(); a.forEach(x => x.pause()); },
+    resume() { if (saved !== null) { speed(a[0], rate); a[0].src = src; a[0].loop = !!native && !once; a[0].currentTime = saved; saved = null; } on = true; apply(); a[cur].play(); startNode(); },
+    master(v) { master = v; level(); if (on) apply(); },
+    unlock() { if (IOS) { ringer.src = HUSH; ringer.play().then(() => { if (!on) ringer.pause(); }).catch(()=>{}); } },
+    ring(once) { if (IOS) { saved = a[0].currentTime; speed(a[0], 1); } strikes = once ? 15 : 1; ringer.loop = false; ringer.src = once || BELL; ringer.volume = 1; ringer.play().catch(()=>{}); },
+    hushBell() { strikes = 0; ringer.pause(); },
+    state: () => ({exact:!!node, pos: node ? (pos + ac.currentTime - t0) % buf.duration : pos, on, cur, once, native, strikes, ring:!ringer.paused, a:a.map(x => ({t:x.currentTime, v:x.volume, paused:x.paused, d:x.duration}))})
+  };
+})();
+/* נגן יוטיוב מוטמע */
+let ytReady, player, playerReady;
+function loadYT() {
+  return ytReady ||= new Promise((ok, no) => {
+    window.onYouTubeIframeAPIReady = ok;
+    const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api';
+    s.onerror = () => { ytReady = null; s.remove(); no(); }; document.head.append(s);
+  });
+}
+const remote = {
+  wanted: false,
+  async load(t) {
+    this.wanted = true; const token = this.token = {};
+    try { await loadYT(); } catch { say('אין חיבור לאינטרנט. צלילי הטבע במסלול ״ריכוז״ עובדים גם בלי רשת.'); return; }
+    if (this.token !== token) return;
+    playerReady ||= new Promise(ok => {
+      player = new YT.Player('yt', {width:'100%', height:'100%', videoId:t.yt,
+        playerVars:{autoplay:1, playsinline:1, rel:0, origin:location.origin},
+        events:{ onReady: ok, onError: () => { if (remote.wanted) failed(); },
+          onStateChange: e => {
+            if (!remote.wanted) { if (e.data === 1) player.pauseVideo(); return; }
+            if (e.data === 1) begun();
+            if (e.data === 0) trackEnded();
+          }}});
+      this.first = t.yt;
+    });
+    await playerReady;
+    if (this.token !== token) return;
+    player.setVolume(vol*100);
+    if (this.first === t.yt) { this.first = null; player.playVideo(); } else { this.first = null; player.loadVideoById(t.yt); }
+  },
+  pause() { this.wanted = false; this.token = null; player?.pauseVideo?.(); },
+  resume() { this.wanted = true; if (player?.playVideo) player.playVideo(); else this.load(S.chain[S.i]); },
+  master(v) { player?.setVolume?.(vol*100*v); }
+};
+const engine = () => !S.silent && S.chain[S.i].yt ? remote : local;
+const say = t => $('msg').textContent = t;
+
+/* הפעלה, שרשרת וטיימר */
+let ac, lock;
+$('start').onclick = () => {
+  if (!IOS) { ac ||= new AudioContext(); ac.resume(); }
+  S = {cat, chain:chain.map(t => ({...t, once:cat === 'mind', yt: t.src && !$('useYt').checked ? null : t.yt})), i:0, total:minutes*60, left:minutes*60, last:0, running:false, paused:false, silent:false,
+       bad:new Set(), slot: cat === 'mind' ? Infinity : minutes*60/chain.length, slotLeft:0, repeat:$('repeat').checked};
+  S.slotLeft = S.slot;
+  $('next').hidden = chain.length < 2;
+  $('pause').textContent = 'השהיה';
+  show('play'); if (S.chain[0].yt) local.unlock(); playTrack(); draw(); keepAwake(true);
+};
+function playTrack() {
+  const t = S.chain[S.i];
+  local.pause(); remote.pause();
+  $('stage').hidden = !t.yt; S.silent = false; say(t.yt ? 'טוען…' : '');
+  $('now').textContent = t.hz ? `${t.n}, ${t.hz} Hz` : t.n;
+  const nx = S.chain[S.i+1];
+  $('sub').textContent = S.chain.length > 1 ? `קטע ${S.i+1} מתוך ${S.chain.length}` + (nx ? `. הבא: ${nx.n}` : '') : CATS[S.cat].name;
+  if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({title:$('now').textContent, artist:'רגע שקט'});
+  engine().load(t); drawNight();
+}
+function begun() { if (!S || S.paused) return; say(''); S.bad.delete(S.i); if (!S.running) { S.running = true; S.last = Date.now(); } }
+function advance() { S.i = (S.i+1) % S.chain.length; S.slotLeft = S.slot; S.paused = false; $('pause').textContent = 'השהיה'; playTrack(); }
+function trackEnded() {
+  if (!S || S.paused) return;
+  if (S.cat !== 'mind') { player.seekTo(0); player.playVideo(); return; }
+  if (S.i < S.chain.length-1 || S.repeat) return advance();
+  S.silent = true; remote.pause(); local.load({hush:true}); $('stage').hidden = true; $('now').textContent = 'שקט עד הפעמון';
+}
+function failed() {
+  if (!S) return;
+  S.bad.add(S.i);
+  if (S.bad.size >= S.chain.length) { S.running = false; say('הקטע לא זמין כרגע. אפשר ללחוץ על סיום ולבחור קטע אחר.'); }
+  else advance();
+}
+function tick() {
+  if (!S || !S.running || S.paused) return;
+  const now = Date.now(), dt = (now - S.last)/1000; S.last = now;
+  S.left -= dt; S.slotLeft -= dt;
+  if (S.left <= 0) return finish();
+  if (S.left < 8) engine().master(S.left/8);
+  else if (S.slotLeft <= 0 && S.i < S.chain.length-1) advance();
+  draw();
+}
+setInterval(tick, 250);
+function draw() { $('clock').textContent = mmss(S.left); $('arc').style.strokeDashoffset = 100*(1 - Math.max(0,S.left)/S.total); document.title = S.left > 0 ? mmss(S.left) + ' | רגע שקט' : 'הזמן הסתיים'; }
+
+function setPaused(p) {
+  if (!S || S.paused === p || $('done').open) return;
+  S.paused = p; $('pause').textContent = p ? 'המשך' : 'השהיה';
+  if (p) engine().pause(); else { S.last = Date.now(); engine().resume(); }
+}
+$('pause').onclick = () => setPaused(!S.paused);
+/* כפתורים במסך הנעילה */
+if ('mediaSession' in navigator) for (const [k,f] of [['play',() => setPaused(false)], ['pause',() => $('done').open ? local.hushBell() : setPaused(true)], ['nexttrack',() => { if (S && S.running && S.chain.length > 1) advance(); }]])
+  try { navigator.mediaSession.setActionHandler(k, f); } catch {}
+$('next').onclick = advance;
+$('vol').oninput = e => { vol = e.target.value/100; if (S) engine().master(1); };
+
+function finish() {
+  S.left = 0; S.running = false; draw(); engine().pause();
+  local.ring(bowl);
+  $('done').showModal();
+}
+$('done').addEventListener('cancel', e => e.preventDefault());
+for (const m of EXTEND) $('extend').append(btn('time', '+' + m, () => {
+  local.hushBell(); $('done').close();
+  S.total = S.left = m*60; S.slotLeft = Infinity; S.last = Date.now(); S.running = true;
+  engine().master(1); engine().resume(); draw();
+}));
+function drawNight() {
+  const on = document.body.classList.contains('night'), file = S && !S.chain[S.i].yt, awake = lock && !lock.released;
+  $('nightNote').textContent = file ? (on ? '' : 'הקטע הזה אמור להמשיך לנגן גם כשהמסך כבוי. מצב לילה רק מחשיך את המסך.')
+    : !on ? 'מצב לילה משאיר את המסך דולק וכהה, כדי שהטלפון לא יינעל לבד.'
+    : awake ? 'המסך יישאר דולק וכהה. לא לנעול את הטלפון ידנית, כי זה עלול לעצור את הנגינה.'
+    : 'הדפדפן הזה לא מאפשר להשאיר את המסך דולק. כדי שהנגינה לא תיעצר, אפשר להאריך את זמן כיבוי המסך בהגדרות הטלפון.';
+}
+function setNight(on) {
+  document.body.classList.toggle('night', on); $('night').textContent = on ? 'יציאה ממצב לילה' : 'מצב לילה'; $('night').setAttribute('aria-pressed', on);
+  drawNight(); if (on) keepAwake(true);
+  scrollTo(0,0);
+}
+$('night').onclick = () => setNight(!document.body.classList.contains('night'));
+function quit(to) { setNight(false); local.hushBell(); local.pause(); remote.pause(); S = null; document.title = 'רגע שקט'; keepAwake(false); if ($('done').open) $('done').close(); show(to); }
+$('stop').onclick = () => { chain = []; drawPick(); quit('pick'); };
+$('off').onclick = () => { quit('bye'); window.close(); };
+$('again').onclick = () => show('home');
+
+async function keepAwake(on) { try { if (on) { if (!lock || lock.released) lock = await navigator.wakeLock.request('screen'); } else { await lock?.release(); lock = null; } } catch {} drawNight(); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S) keepAwake(true); });
+</script>
+</body>
+</html>
