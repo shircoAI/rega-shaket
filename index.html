@@ -73,6 +73,7 @@ body.night{background:#000;color:#6f7787}
 #nightNote{text-align:center;font-size:.95rem;max-width:440px;margin:0 auto 18px}.night #nightNote{color:#6f7787}
 .link{color:var(--soft);text-decoration:underline;padding:12px}a{color:#9fc4ee}
 #ytNote{text-align:center;font-size:.9rem;margin:10px auto 0}#stage[hidden]+#ytNote{display:none}.night #ytNote{color:#6f7787}.track .kind{color:var(--accent)}
+.lock{max-width:480px;margin:14px auto 22px!important;padding:12px 18px;border:2px solid var(--accent);border-radius:18px;background:var(--panel);color:var(--text);text-align:center;font-size:1rem!important}.night .lock{background:#000;border-color:#1d232e}
 #msg{color:#ffc9a8;text-align:center;min-height:1.5em}
 </style>
 </head>
@@ -109,6 +110,7 @@ body.night{background:#000;color:#6f7787}
     <button class="pill" id="back">חזרה</button>
     <h1 id="title"></h1>
     <p class="center">אפשר לבחור קטע אחד או כמה. הם ינוגנו לפי סדר הבחירה.</p>
+    <p class="lock" id="lockNote">🔒 <b>רוצה לנעול את הטלפון?</b> לבחור קטע <b>קולי</b>. סרטון נעצר כשהמסך ננעל, גם עם יוטיוב פרימיום.</p>
     <div class="tracks" id="tracks"></div>
     <h2>לכמה דקות?</h2>
     <div class="times" id="times"></div>
@@ -122,7 +124,7 @@ body.night{background:#000;color:#6f7787}
     <p class="center" id="sub"></p>
     <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><circle id="arc" cx="50" cy="50" r="46" pathLength="100" stroke-dasharray="100"/></svg><output id="clock"></output></div>
     <div id="stage" hidden><div id="yt"></div></div>
-    <p id="ytNote">אם הטלפון ננעל, הסרטון עלול להיעצר. אפשר לבחור קטע קולי.</p>
+    <p id="ytNote" class="lock">🔒 <b>לא לנעול את הטלפון:</b> הסרטון ייעצר. לנגינה במסך נעול יש לבחור קטע קולי.</p>
     <p id="msg" role="status"></p>
     <div class="row"><button class="pill main" id="pause">השהיה</button><button class="pill" id="next">לקטע הבא</button><button class="pill" id="night" aria-pressed="false">מצב לילה</button><button class="pill" id="stop">סיום</button></div>
     <p id="nightNote" role="status"></p>
@@ -211,7 +213,7 @@ for (const [k,c] of Object.entries(CATS)) {
 }
 function openCat(k) {
   cat = k; chain = []; minutes = minsBy[k]; document.body.dataset.cat = k;
-  $('title').textContent = CATS[k].name; $('repeatBox').hidden = k !== 'mind'; $('ytBox').hidden = k !== 'calm';
+  $('title').textContent = CATS[k].name; $('repeatBox').hidden = k !== 'mind'; $('ytBox').hidden = k !== 'calm'; $('lockNote').hidden = k !== 'mind';
   loadBowl(); if (k !== 'focus') loadYT().catch(() => {});
   drawPick(); show('pick');
 }
@@ -219,7 +221,7 @@ function drawPick() {
   $('tracks').replaceChildren(...CATS[cat].tracks.map(t => {
     const at = chain.indexOf(t);
     const b = btn('track', `<span class="disc ${t.hz?'num':''}">${pic(cat+'-'+(t.hz||t.p), t.hz ? '' : t.i)}${t.hz ? `<b>${t.hz}<small>Hz</small></b>` : ''}${at>=0?`<span class="badge">${at+1}</span>`:''}</span><span class="n">${t.n}</span>` +
-      (t.s ? `<small>${t.s}, ${Math.round(t.len/60)} דק׳</small><small class="kind">${t.yt ? 'קטע וידאו' : 'קטע קולי'}</small>` : ''),
+      (t.s ? `<small>${t.s}, ${Math.round(t.len/60)} דק׳</small><small class="kind">${t.yt ? '▶ וידאו, נעצר בנעילה' : '♪ קולי, ממשיך בנעילה'}</small>` : ''),
       () => { at >= 0 ? chain.splice(at,1) : chain.push(t); drawPick(); });
     b.setAttribute('aria-pressed', at >= 0); return b;
   }));
@@ -268,13 +270,43 @@ const HUSH = wav(Float32Array.from({length:RATE*8}, () => (Math.random()-.5)*.00
 
 /* נגן מקומי: שני נגנים שמתחלפים בעמעום, כדי שהלולאה לא תיקטע */
 const local = (() => {
+  const mem = new Map(); let keepAt = 0;
+  const drop = name => { const e = mem.get(name); mem.delete(name); if (e?.url) URL.revokeObjectURL(e.url); else e?.c.abort(); };
+  const pull = async (name, e) => { const r = await fetch('audio/' + name + '?full', {signal:e.c.signal}); if (!r.ok) throw 0;
+    const parts = [], rd = r.body.getReader(); for (let p; !(p = await rd.read()).done;) { parts.push(p.value); e.at = Date.now(); }
+    return new Blob(parts, {type:r.headers.get('content-type') || ''}); };
+  const keep = async name => { const e = {c:new AbortController(), at:Date.now()}; mem.set(name, e);
+    try {
+      const b = await pull(name, e); if (mem.get(name) === e) e.url = URL.createObjectURL(b);
+    } catch { if (mem.get(name) === e) mem.delete(name); keepAt = Date.now() + 5000; } };
+const deck = () => {
   const a = [new Audio(), new Audio()], ringer = IOS ? a[0] : new Audio(); const FADE = 3;
-  let cur = 0, on = false, master = 1, gain, end, once, native, src, saved = null, strikes = 0, buf = null, node = null, job = null, tries = 0;
+  let cur = 0, on = false, leaving = null, fading = false, heard = false, heardAt = 0, nudges = 0, out, master = 1, gain, end, once, native, src, saved = null, strikes = 0, buf = null, node = null, job = null, tries = 0;
   let rate = 1; const speed = (x, r) => { x.preservesPitch = x.webkitPreservesPitch = r === 1; x.defaultPlaybackRate = x.playbackRate = r; };
   const len = x => Math.min(end || Infinity, x.duration);
+  /* הקטע שמתנגן והקטע הבא נשמרים בזיכרון, כדי שהלולאה והמעבר לא יהיו תלויים ברשת כשהמסך נעול */
+  let file = null, nextFile = null;
+  const best = () => mem.get(file)?.url || src;
+  const prune = () => { for (const k of [...mem.keys()]) if (k !== file && k !== nextFile) drop(k); };
+  const stock = x => { for (const [k,e] of mem) if (!e.url && Date.now() - e.at > 15000) drop(k); if (navigator.connection?.saveData || Date.now() < keepAt || job || x.currentTime < 1) return;
+    if (file && !mem.has(file)) keep(file); else if (nextFile && !mem.has(nextFile) && (!file || mem.get(file).url)) keep(nextFile); };
+  /* שומר: אם הצליל נעצר בלי שביקשו, ממשיכים מאותה נקודה. אם לא מצליחים, עוברים לקטע הבא. הטיימר לא נעצר */
+  let seenT = -1, movedAt = 0, netAt = 0, fixes = 0;
+  const watch = x => {
+    const now = Date.now();
+    if (x.currentTime !== seenT) { if (fixes && seenT >= 0 && x.currentTime > seenT) { fixes = 0; say(''); } seenT = x.currentTime; movedAt = now; return; }
+    if (ac && ac.state !== 'running') ac.resume().catch(() => {});
+    const ready = mem.get(file)?.url, swap = ready && x.src !== ready;
+    if (now - movedAt < (swap ? 1500 : 6000) || (!swap && !x.error && now - netAt < 6000)) return;
+    movedAt = now; if (S && !S.running && (x.error || x.paused)) return;
+    if (++fixes > 3 && S && S.chain.length > 1) { fixes = 0; return advance(); }
+    say('החיבור נקטע לרגע. ממשיכים…');
+    const e = mem.get(file); if (e && !e.url && now - e.at > 5000) drop(file);
+    const at = x.currentTime; x.src = ready || (file ? src + '?r=' + now : src); speed(x, rate); if (at > 0) x.currentTime = at; x.play().catch(() => {});
+  };
   /* ריכוך: המדחס מקבל תמיד אותה עוצמה, ובורר העוצמה פועל אחריו */
   let comp, hpf, post, base = 1, soften = false; const level = () => { if (!gain) return; gain.gain.value = soften ? base / Math.max(vol, .01) : base; post.gain.value = .62 * vol; };
-  const wire = () => { if (gain || IOS) return; gain = ac.createGain(); comp = ac.createDynamicsCompressor(); post = ac.createGain(); comp.threshold.value = -34; comp.ratio.value = 4; comp.attack.value = .05; comp.release.value = .8; comp.knee.value = 10; hpf = ac.createBiquadFilter(); hpf.type = 'highpass'; comp.connect(post).connect(ac.destination); a.forEach(x => ac.createMediaElementSource(x).connect(gain)); };
+  const wire = () => { if (gain || IOS) return; gain = ac.createGain(); out = ac.createGain(); out.connect(ac.destination); comp = ac.createDynamicsCompressor(); post = ac.createGain(); comp.threshold.value = -34; comp.ratio.value = 4; comp.attack.value = .05; comp.release.value = .8; comp.knee.value = 10; hpf = ac.createBiquadFilter(); hpf.type = 'highpass'; comp.connect(post).connect(out); a.forEach(x => ac.createMediaElementSource(x).connect(gain)); };
   /* לולאה מדויקת: הקובץ נטען לזיכרון ומנוגן בלי רווח בחיבור. נגן שקט רץ ברקע ומחזיק את הטיימר ואת מסך הנעילה.
      באייפון אין WebAudio בנעילה, ולכן שם הקצוות מתעמעמים לנשימה קצרה והנגן הרגיל חוזר להתחלה */
   let pos = 0, t0 = 0, soft;
@@ -282,13 +314,13 @@ const local = (() => {
   const startNode = () => { if (!buf || node || !on) return; node = ac.createBufferSource(); node.buffer = buf; node.loop = true; node.g = soft = ac.createGain(); soft.gain.value = 0; soft.gain.setTargetAtTime(vol * master, ac.currentTime, .6); node.connect(soft).connect(gain); node.start(0, pos); t0 = ac.currentTime; };
   const breathe = (b, g) => { const v = new Int16Array(b, 44), n = RATE * 1.2; for (let i = 0; i < v.length; i++) v[i] *= g; for (let i = 0; i < n; i++) { const k = Math.sin(i / n * Math.PI / 2) ** 2; v[i] *= k; v[v.length-1-i] *= k; } return URL.createObjectURL(new Blob([b], {type:'audio/wav'})); };
   async function loadExact(url, g) {
-    const my = job = {}; say('טוען…');
+    const my = job = {c:new AbortController(), at:Date.now(), url, g}; say('טוען…');
     try {
-      const get = () => fetch(url).then(r => r.ok ? r : Promise.reject()), res = await get().catch(() => new Promise(r => setTimeout(r, 800)).then(get));
+      const name = url.slice(6), get = () => mem.get(name)?.url ? fetch(mem.get(name).url).then(r => r.blob()) : pull(name, my), res = await get().catch(() => new Promise(r => setTimeout(r, 800)).then(get));
       const raw = await res.arrayBuffer(); if (job !== my) return;
       if (IOS) { src = breathe(raw, g); if (on) { a[0].src = src; await a[0].play(); } else saved = 0; job = null; if (on) begun(); return; }
       const b = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(raw); if (job !== my) return;
-      buf = b; pos = 0; job = null; startNode(); if (on) begun();
+      buf = b; pos = 0; job = null; startNode(); if (on) { heard = true; begun(); }
     } catch { if (job === my) { job = null; if (on) failed(); } }
   }
   const apply = () => a.forEach(x => {
@@ -299,12 +331,13 @@ const local = (() => {
     x.volume = Math.max(0, Math.min(1, vol * master * Math.min(1, (x.currentTime + .15)/FADE, left/FADE)));
   });
   const step = () => {
-    if (!on) return;
-    const x = a[cur];
+    if (!on && !leaving) return;
+    if (on && job && Date.now() - job.at > 12000) { const j = job; job = null; j.c.abort(); if (++fixes > 2 && S && S.chain.length > 1) { fixes = 0; return advance(); } return loadExact(j.url, j.g); }
+    const x = a[cur]; if (on && !job) { stock(x); watch(x); if (!on || x !== a[cur]) return; }
     if (native) { if (end && x.currentTime >= end) x.currentTime = 0; }
     else if (!once) {
-      if (x.duration && len(x) - x.currentTime < 20 && !a[cur^1].hasAttribute('src')) { a[cur^1].src = src; speed(a[cur^1], rate); }  // הנגן השני נטען רק לקראת הלולאה
-      if (x.duration && len(x) - x.currentTime < FADE) { cur ^= 1; tries = 0; if (a[cur].error || !a[cur].hasAttribute('src')) { a[cur].src = src; speed(a[cur], rate); } a[cur].currentTime = 0; a[cur].play().catch(()=>{}); }
+      if (x.duration && len(x) - x.currentTime < 20 && !a[cur^1].hasAttribute('src')) { a[cur^1].src = best(); speed(a[cur^1], rate); }  // הנגן השני נטען רק לקראת הלולאה
+      if (x.duration && len(x) - x.currentTime < FADE) { cur ^= 1; tries = nudges = 0; heardAt = Date.now(); if (a[cur].error || !a[cur].hasAttribute('src')) { a[cur].src = best(); speed(a[cur], rate); } a[cur].currentTime = 0; a[cur].play().catch(()=>{}); }
       if (!a[cur^1].paused && a[cur^1].currentTime >= len(a[cur^1])) a[cur^1].pause();
     }
     apply();
@@ -312,29 +345,51 @@ const local = (() => {
   setInterval(step, 100);
   a.forEach((x,i) => {
     x.preload = 'auto';
-    x.onplaying = () => { if (on && i === cur && !job) begun(); };
-    x.onended = () => { if (!on || i !== cur) return; if (once) trackEnded(); else { x.currentTime = 0; x.play(); } };
-    x.onerror = () => { if (!on || i !== cur) return; if (tries++ >= 2) return failed(); const s = src; setTimeout(() => { if (on && i === cur && s === src && x.error) { x.src = src; x.play().catch(()=>{}); } }, 400 * tries); };  // תקלת רשת רגעית: מנסים שוב לפני שמדלגים
-    x.onpause = () => { if (on && i === cur && x.paused && !x.ended) setPaused(true); };  // שיחה נכנסת או כפתור במסך הנעילה
-    x.ontimeupdate = () => { if (on && i === cur) { step(); tick(); } };                  // ממשיך לעבוד גם כשהמסך כבוי
+    x.onplaying = () => { if (on && i === cur && !job) { if (!heard) heardAt = Date.now(); heard = true; begun(); } };
+    x.onended = () => { if (!(on || leaving) || i !== cur) return; if (once) trackEnded(); else { x.currentTime = 0; x.play(); } };
+    x.onprogress = () => { if (i === cur) netAt = Date.now(); };
+    x.onerror = () => { if (!on || i !== cur || (S && S.running)) return; if (tries++ >= 2) return failed(); const s = src; setTimeout(() => { if (on && i === cur && s === src && x.error) { x.src = src; x.play().catch(()=>{}); } }, 400 * tries); };  // תקלת רשת רגעית: מנסים שוב לפני שמדלגים
+    x.onpause = () => { if (!on || i !== cur || !x.paused || x.ended) return;
+      if ((!heard || Date.now() - heardAt < 3000) && nudges < 3) { nudges++; setTimeout(() => { if (on && i === cur && x.paused) x.play().catch(()=>{}); }, 400); return; }  // קטע שרק התחיל ונעצר בלי שביקשו: מנסים שוב
+      setPaused(true); };  // שיחה נכנסת או כפתור במסך הנעילה
+    x.ontimeupdate = () => { if ((on || leaving) && i === cur) { step(); tick(); } };                  // ממשיך לעבוד גם כשהמסך כבוי
   });
   ringer.addEventListener('ended', () => { if (strikes && strikes < 15) { strikes++; ringer.currentTime = 0; ringer.play(); } });
   return {
-    load(t) {
-      wire(); if (gain) { gain.disconnect(); hpf.frequency.value = t.hp || 10; hpf.disconnect(); const out = t.soft ? comp : ac.destination; if (t.hp) gain.connect(hpf).connect(out); else gain.connect(out); base = t.g || 1; soften = !!t.soft; level(); }
-      end = t.end; once = t.once; native = IOS || t.hush; src = t.hush ? HUSH : 'audio/' + t.src; saved = null; on = true; master = 1; cur = 0;
-      stopNode(); buf = job = null; tries = 0; rate = t.rate || 1;
+    load(t, next) {
+      wire(); if (gain) { gain.disconnect(); hpf.frequency.value = t.hp || 10; hpf.disconnect(); out.gain.cancelScheduledValues(0); out.gain.setValueAtTime(1, ac.currentTime); const to = t.soft ? comp : out; if (t.hp) gain.connect(hpf).connect(to); else gain.connect(to); base = t.g || 1; soften = !!t.soft; level(); }
+      end = t.end; once = t.once; native = IOS || t.hush; file = t.hush || t.exact ? null : t.src; nextFile = next && next !== t && next.src !== t.src && !next.yt ? next.src : null; src = t.hush ? HUSH : 'audio/' + t.src; seenT = -1; movedAt = netAt = Date.now(); fixes = 0; saved = null; on = true; leaving = null; fading = heard = false; nudges = 0; master = 1; cur = 0;
+      stopNode(); job?.c.abort(); buf = job = null; tries = 0; rate = t.rate || 1;
       if (t.exact) { native = true; loadExact(src, t.g || 1); src = HUSH; }
-      a.forEach((x,i) => { x.pause(); x.volume = 0; x.loop = !!native && !once; if (i) { x.removeAttribute('src'); x.load(); } else x.src = src; speed(x, rate); });
+      a.forEach((x,i) => { x.pause(); x.volume = 0; x.loop = !!native && !once; if (i) { x.removeAttribute('src'); x.load(); } else x.src = best(); speed(x, rate); });
       apply(); a[0].play().catch(e => { if (e.name === 'NotAllowedError') say('יש ללחוץ על השהיה ואז על המשך'); });
     },
-    pause() { on = false; stopNode(); a.forEach(x => x.pause()); },
-    resume() { if (saved !== null) { speed(a[0], rate); a[0].src = src; a[0].loop = !!native && !once; a[0].currentTime = saved; saved = null; } on = true; apply(); a[cur].play(); startNode(); },
-    master(v) { master = v; level(); if (on) apply(); },
+    pause() { on = false; leaving = null; stopNode(); a.forEach(x => x.pause()); },
+    prune, sounding: () => on && heard && !a[cur].paused, leaving: () => !!leaving,
+    leave() { on = false; leaving = {}; fading = false; },
+    fade(then) { if (!leaving || fading) return; fading = true; const my = leaving, t = ac.currentTime; out.gain.setValueAtTime(1, t); out.gain.linearRampToValueAtTime(0, t + FADE);
+      setTimeout(() => { if (leaving === my) { this.pause(); then(); } }, FADE * 1000 + 200); },
+    resume() { if (saved !== null) { speed(a[0], rate); a[0].src = best(); a[0].loop = !!native && !once; a[0].currentTime = saved; saved = null; } on = true; seenT = -1; movedAt = netAt = Date.now(); apply(); a[cur].play(); startNode(); },
+    master(v) { master = v; level(); if (on || leaving) apply(); },
     unlock() { if (IOS) { ringer.src = HUSH; ringer.play().then(() => { if (!on) ringer.pause(); }).catch(()=>{}); } },
     ring(once) { if (IOS) { saved = a[0].currentTime; speed(a[0], 1); } strikes = once ? 15 : 1; ringer.loop = false; ringer.src = once || BELL; ringer.volume = 1; ringer.play().catch(()=>{}); },
     hushBell() { strikes = 0; ringer.pause(); },
-    state: () => ({exact:!!node, pos: node ? (pos + ac.currentTime - t0) % buf.duration : pos, on, cur, once, native, strikes, ring:!ringer.paused, a:a.map(x => ({t:x.currentTime, v:x.volume, paused:x.paused, d:x.duration}))})
+    state: () => ({mem:[...mem].map(([k,e]) => k + (e.url ? ' ready' : ' loading')), file, nextFile, fixes, exact:!!node, pos: node ? (pos + ac.currentTime - t0) % buf.duration : pos, on, cur, once, native, strikes, ring:!ringer.paused, a:a.map(x => ({t:x.currentTime, v:x.volume, paused:x.paused, d:x.duration}))})
+  };
+};
+  /* מעבר חופף: הקטע הבא נכנס בנגן שני, והקטע הקודם נחלש רק אחרי שהבא באמת נשמע. כך אין שקט גם כשהטעינה איטית.
+     באייפון יש נגן אחד */
+  const decks = IOS ? [deck()] : [deck(), deck()]; let d = decks[0];
+  const old = () => decks.find(x => x !== d && x.leaving());
+  return {
+    load(t, next) { if (decks.length > 1 && d.sounding()) { const o = d; d = decks.find(x => x !== o); o.leave(); } d.load(t, next); if (!old() && !t.exact) d.prune(); },
+    landed() { old()?.fade(() => d.prune()); },
+    dropOld() { old()?.pause(); },
+    pause() { decks.forEach(x => x.pause()); },
+    resume() { d.resume(); },
+    master(v) { decks.forEach(x => x.master(v)); },
+    unlock() { decks[0].unlock(); }, ring(x) { decks[0].ring(x); }, hushBell() { decks[0].hushBell(); },
+    state: () => ({...d.state(), strikes:decks[0].state().strikes, ring:decks[0].state().ring, old:old()?.state()})
   };
 })();
 /* נגן יוטיוב מוטמע */
@@ -378,25 +433,34 @@ const say = t => $('msg').textContent = t;
 /* הפעלה, שרשרת וטיימר */
 let ac, lock;
 $('start').onclick = () => {
-  if (!IOS) { ac ||= new AudioContext(); ac.resume(); }
+  if (!IOS) { if (!ac) { ac = new AudioContext(); ac.onstatechange = () => { if (ac.state !== 'running' && S && !S.paused) ac.resume().catch(() => {}); }; } ac.resume(); }
   S = {cat, chain:chain.map(t => ({...t, once:cat === 'mind', yt: t.src && !$('useYt').checked ? null : t.yt})), i:0, total:minutes*60, left:minutes*60, last:0, running:false, paused:false, silent:false,
        bad:new Set(), slot: cat === 'mind' ? Infinity : minutes*60/chain.length, slotLeft:0, repeat:$('repeat').checked};
   S.slotLeft = S.slot;
   $('next').hidden = chain.length < 2;
   $('pause').textContent = 'השהיה';
   show('play'); if (S.chain[0].yt) local.unlock(); playTrack(); draw(); keepAwake(true);
+  if (!history.state?.play) history.pushState({play:1}, '');
 };
+/* לחיצה בטעות על חזרה בטלפון לא מפסיקה את הנגינה. לחיצה שנייה תוך 4 שניות מסיימת */
+let backAt = 0;
+addEventListener('popstate', () => {
+  if (!S) return;
+  if ($('done').open || Date.now() - backAt < 4000) { if (!$('done').open) $('stop').click(); return; }
+  backAt = Date.now(); history.pushState({play:1}, ''); say('הנגינה ממשיכה. לסיום: שוב חזרה, או הכפתור סיום');
+  setTimeout(() => { if (S && $('msg').textContent.startsWith('הנגינה ממשיכה')) say(''); }, 4000);
+});
 function playTrack() {
   const t = S.chain[S.i];
-  local.pause(); remote.pause();
+  if (t.yt || S.cat === 'mind') local.pause(); remote.pause();
   $('stage').hidden = !t.yt; S.silent = false; say(t.yt ? 'טוען…' : '');
   $('now').textContent = t.hz ? `${t.n}, ${t.hz} Hz` : t.n;
   const nx = S.chain[S.i+1];
   $('sub').textContent = S.chain.length > 1 ? `קטע ${S.i+1} מתוך ${S.chain.length}` + (nx ? `. הבא: ${nx.n}` : '') : CATS[S.cat].name;
   if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({title:$('now').textContent, artist:'רגע שקט'});
-  engine().load(t); drawNight();
+  engine().load(t, nx || (S.cat === 'mind' && S.repeat ? S.chain[0] : null)); drawNight();
 }
-function begun() { if (!S || S.paused) return; say(''); S.bad.delete(S.i); if (!S.running) { S.running = true; S.last = Date.now(); } }
+function begun() { if (!S || S.paused) return; say(''); local.landed(); S.bad.delete(S.i); if (!S.running) { S.running = true; S.last = Date.now(); } }
 function advance() { S.i = (S.i+1) % S.chain.length; S.slotLeft = S.slot; S.paused = false; $('pause').textContent = 'השהיה'; playTrack(); }
 function trackEnded() {
   if (!S || S.paused) return;
@@ -407,7 +471,7 @@ function trackEnded() {
 function failed() {
   if (!S) return;
   S.bad.add(S.i);
-  if (S.bad.size >= S.chain.length) { S.running = false; say('הקטע לא זמין כרגע. אפשר ללחוץ על סיום ולבחור קטע אחר.'); }
+  if (S.bad.size >= S.chain.length) { S.running = false; local.dropOld(); say('הקטע לא זמין כרגע. אפשר ללחוץ על סיום ולבחור קטע אחר.'); }
   else advance();
 }
 function tick() {
@@ -416,7 +480,7 @@ function tick() {
   S.left -= dt; S.slotLeft -= dt;
   if (S.left <= 0) return finish();
   if (S.left < 8) engine().master(S.left/8);
-  else if (S.slotLeft <= 0 && S.i < S.chain.length-1) advance();
+  else if (S.slotLeft <= 0 && S.i < S.chain.length-1) { const over = S.slotLeft; advance(); S.slotLeft += over; }
   draw();
 }
 setInterval(tick, 250);
@@ -458,7 +522,7 @@ function setNight(on) {
   scrollTo(0,0);
 }
 $('night').onclick = () => setNight(!document.body.classList.contains('night'));
-function quit(to) { setNight(false); local.hushBell(); local.pause(); remote.pause(); S = null; document.title = 'רגע שקט'; keepAwake(false); if ($('done').open) $('done').close(); show(to); }
+function quit(to) { setNight(false); local.hushBell(); local.pause(); remote.pause(); S = null; if (history.state?.play) history.back(); document.title = 'רגע שקט'; keepAwake(false); if ($('done').open) $('done').close(); show(to); }
 $('stop').onclick = () => { chain = []; drawPick(); quit('pick'); };
 $('off').onclick = () => { quit('bye'); window.close(); };
 $('again').onclick = () => show('home');
